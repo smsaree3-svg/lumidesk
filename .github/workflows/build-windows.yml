@@ -128,6 +128,12 @@ jobs:
         run: |
           HOST="${IN_HOST:-$VAR_HOST}"
           KEY="${IN_KEY:-$VAR_KEY}"
+          if [ -f lumidesk-branding/server.conf ]; then
+            CONF_HOST=$(sed -n 's/^LUMIDESK_HOST=//p' lumidesk-branding/server.conf | tr -d '\r')
+            CONF_KEY=$(sed -n 's/^LUMIDESK_KEY=//p' lumidesk-branding/server.conf | tr -d '\r')
+            HOST="${HOST:-$CONF_HOST}"
+            KEY="${KEY:-$CONF_KEY}"
+          fi
           echo "Server: ${HOST:-<none>}  Key set: $([ -n "$KEY" ] && echo yes || echo no)"
           echo "LUMIDESK_SERVER=$HOST" >> "$GITHUB_ENV"
           python lumidesk-branding/scripts/brand.py --src . --host "$HOST" --key "$KEY"
