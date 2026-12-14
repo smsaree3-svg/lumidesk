@@ -1,0 +1,31 @@
+name: Check Windows signing
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: windows-2022
+    steps:
+      - name: Sign a test file with Artifact Signing
+        shell: pwsh
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || '9d97c606-a8bc-4973-8c89-b189f96d2dfb' }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID || 'f0697260-6a92-4e42-b280-78448cd1e5f2' }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SIGN_ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT || 'https://eus.codesigning.azure.net/' }}
+          SIGN_ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT || 'trexpanda-signing' }}
+          SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE || 'trexpanda-public' }}
+        run: |
+          if (-not $env:AZURE_CLIENT_SECRET) { throw "AZURE_CLIENT_SECRET is not set" }
+          $dir = Join-Path $env:RUNNER_TEMP 'azsign'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Trusted.Signing.Client' -OutFile "$dir\client.zip"
+          Expand-Archive "$dir\client.zip" -DestinationPath "$dir\client" -Force
+          $dlib = Get-ChildItem "$dir\client" -Recurse -Filter 'Azure.CodeSigning.Dlib.dll' | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          $meta = Join-Path $dir 'metadata.json'
+          @{ Endpoint = $env:SIGN_ENDPOINT; CodeSigningAccountName = $env:SIGN_ACCOUNT; CertificateProfileName = $env:SIGN_PROFILE; ExcludeCredentials = @('ManagedIdentityCredential','WorkloadIdentityCredential','SharedTokenCacheCredential','VisualStudioCredential','VisualStudioCodeCredential','AzureCliCredential','AzurePowerShellCredential','AzureDeveloperCliCredential','InteractiveBrowserCredential') } | ConvertTo-Json | Set-Content -Path $meta -Encoding utf8
+          $probe = Join-Path $dir 'probe.exe'
+          Copy-Item "$env:WINDIR\System32\whoami.exe" $probe
+          & $signtool.FullName sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib $dlib.FullName /dmdf $meta $probe 2>&1 | Select-String -Pattern 'AADSTS|Error|Successfully|error_description|403|Forbidden' | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Signing failed" }
+          $sig = Get-AuthenticodeSignature $probe
+          Write-Host "Signature: $($sig.Status) / $($sig.SignerCertificate.Subject)"
