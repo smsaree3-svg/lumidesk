@@ -105,3 +105,19 @@ AGPL-compatible way to publish; the free RustDesk app does the same job against 
 3. On the office router, forward **TCP 21115, 21116, 21117** and **UDP 21116** to that local IP. Give the PC a fixed (reserved) local IP in the router's DHCP settings so the forward keeps working.
 4. If the router's WAN IP differs from the public IP the script printed, the line is behind the ISP's carrier NAT and port forwarding cannot work; ask the ISP for a public (static) IP.
 5. If the office public IP changes, LumiDesk needs a rebuild with the new address (or a DNS name such as desk.lumisha.in pointing to it).
+
+## Adding another phone (build 6 and later)
+
+On the PC, open LumiDesk and click **Set up a phone** under the password. On the phone:
+
+1. Install Tailscale, sign in with the Lumisha account and switch it on.
+2. Install the RustDesk app, open its Settings and tap the scan icon at the top.
+3. Scan the QR code on the PC screen and tap OK. Then type the PC's ID to connect.
+
+## Greyed-out settings
+
+On an installed LumiDesk, the Security settings stay locked until you click
+**Unlock Security Settings** and approve the Windows admin prompt (it can open
+behind the LumiDesk window; look for it flashing on the taskbar). Once unlocked,
+you can set a permanent password, and an **Unlock with PIN** so later unlocks
+only need the PIN.

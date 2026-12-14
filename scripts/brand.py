@@ -124,6 +124,77 @@ for rel in ("flutter/lib/common.dart", "flutter/lib/desktop/pages/desktop_settin
             "flutter/lib/mobile/pages/settings_page.dart"):
     edit(rel, [("'https://rustdesk.com'", f"'{a.url}'"), ("'https://rustdesk.com/'", f"'{a.url}'")], required=False)
 
+# 3b. our own server: drop the "set up your own server" tip, and add a
+# "Set up a phone" button that shows a QR code the RustDesk phone app scans
+# (Settings > scan icon) to fill in the ID/relay server and key in one go.
+if a.host:
+    edit("src/common.rs", [(
+        'crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()',
+        "false",
+    )])
+    import base64, json
+    cfg_json = json.dumps({"host": a.host, "relay": a.host, "api": "", "key": a.key}, separators=(",", ":"))
+    phone_cfg = "config=" + base64.urlsafe_b64encode(cfg_json.encode()).decode()[::-1]
+    home = "flutter/lib/desktop/pages/desktop_home_page.dart"
+    edit(home, [
+        ("import 'package:window_size/window_size.dart' as window_size;",
+         "import 'package:window_size/window_size.dart' as window_size;\nimport 'package:qr_flutter/qr_flutter.dart';"),
+        ("      if (!isOutgoingOnly) buildPasswordBoard(context),\n",
+         "      if (!isOutgoingOnly) buildPasswordBoard(context),\n      if (!isOutgoingOnly) buildPhoneSetupLink(context),\n"),
+        ("  Widget buildPopupMenu(BuildContext context) {",
+         """  Widget buildPhoneSetupLink(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: showLumiPhoneSetup,
+        icon: const Icon(Icons.qr_code_2, size: 18),
+        label: const Text('Set up a phone'),
+      ),
+    ).marginOnly(left: 12, top: 4);
+  }
+
+  Widget buildPopupMenu(BuildContext context) {"""),
+    ])
+    with open(os.path.join(SRC, home), "a", encoding="utf-8") as f:
+        f.write("""
+
+const String kLumiPhoneConfig = '%s';
+
+void showLumiPhoneSetup() {
+  gFFI.dialogManager.show((setState, close, context) {
+    return CustomAlertDialog(
+      title: const Text('Set up a phone'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+              '1. On the phone, install Tailscale and sign in with the Lumisha account, then switch it on.\\n'
+              '2. Install the RustDesk app, open its Settings and tap the scan icon at the top.\\n'
+              '3. Scan this code and tap OK. Then type this PC\\'s ID to connect.',
+              style: TextStyle(fontSize: 13)),
+          const SizedBox(height: 12),
+          Center(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(8),
+              child: QrImageView(
+                data: kLumiPhoneConfig,
+                version: QrVersions.auto,
+                size: 220,
+                backgroundColor: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [dialogButton('Close', onPressed: close)],
+      onCancel: close,
+    );
+  });
+}
+""" % phone_cfg)
+
 # 4. icons and logo
 for name, rel in [
     ("icon.png", "res/icon.png"),
