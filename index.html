@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LumiDesk | Remote control for Lumisha PCs</title>
-<meta name="description" content="LumiDesk is Lumisha's own remote-control app. Download the signed Windows app and set up an iPhone or Mac in a few minutes.">
+<meta name="description" content="LumiDesk is Lumisha's own remote-control app. Download the signed Windows app and set up an iPhone, Android phone or Mac in a few minutes.">
 <meta name="theme-color" content="#1B2130">
 <meta property="og:title" content="LumiDesk by Lumisha">
 <meta property="og:description" content="Reach your office PC from your phone or laptop, on Lumisha's own private server.">
@@ -99,8 +99,9 @@ p{margin:0}
 /* sections */
 section{padding-block:56px 8px}
 .head{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-@media (max-width:900px){.cards{grid-template-columns:1fr}}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cards{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:14px}
 .card .t{display:flex;align-items:center;gap:12px}
 .card .i{width:44px;height:44px;border-radius:12px;background:var(--sun-soft);color:var(--sun);display:grid;place-items:center;flex:none}
@@ -154,7 +155,7 @@ footer a{text-decoration:none}
   <section id="setup">
     <div class="head">
       <p class="eyebrow">Set up</p>
-      <h2>Three devices, a few minutes each</h2>
+      <h2>Any device, a few minutes each</h2>
       <p class="lede">Every device joins Lumisha's private network first with Tailscale, using the Lumisha account your admin invites you to.</p>
     </div>
     <div class="cards">
@@ -173,6 +174,15 @@ footer a{text-decoration:none}
           <li><span>Install <b>Tailscale</b> from the App Store, sign in with your Lumisha account and switch it on.</span></li>
           <li><span>Install <b>RustDesk Remote Desktop</b> from the App Store (free).</span></li>
           <li><span>On a PC with LumiDesk, click <b>Set up a phone</b>. In RustDesk's Settings, tap the scan icon and scan the code.</span></li>
+          <li><span>Type the PC's <b>ID</b> and its password to connect.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="t"><span class="i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 16V10a7 7 0 0 1 14 0v6H5z"/><path d="M8 4 6.5 2M16 4l1.5-2M9 9h.01M15 9h.01M5 20h14"/></svg></span><h3>Android</h3></div>
+        <ol class="steps">
+          <li><span>Install <b>Tailscale</b> from Google Play, sign in with your Lumisha account and switch it on.</span></li>
+          <li><span>Install <b>RustDesk Remote Desktop</b> from Google Play (free).</span></li>
+          <li><span>On a PC with LumiDesk, click <b>Set up a phone</b>. In RustDesk's Settings, open <b>ID/Relay server</b>, tap the scan icon and scan the code.</span></li>
           <li><span>Type the PC's <b>ID</b> and its password to connect.</span></li>
         </ol>
       </div>
