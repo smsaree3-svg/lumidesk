@@ -1,0 +1,95 @@
+# LumiDesk setup
+
+LumiDesk = RustDesk's open-source remote desktop, renamed and branded for Lumisha,
+talking only to Lumisha's own server on Oracle Cloud's Always Free tier (₹0 a month).
+
+```
+ iPhone (RustDesk app, pointed at our server) ──┐
+                                                ├──> LumiDesk server (Oracle, Mumbai): hbbs + hbbr
+ Windows PC (LumiDesk app) ─────────────────────┘
+```
+
+## 1. Oracle account (yours, once)
+
+1. Open https://www.oracle.com/cloud/free/ and tap **Start for free**.
+2. Fill the form as marked in `oracle-signup-1.png`: Billing country **India**, your name, your email,
+   then **Verify my email** and open the link in Oracle's email.
+3. On the next page: a password, **Customer type** (Corporate for Lumisha India Private Limited, or Individual),
+   a **Cloud account name** such as `lumisha`, and **Home Region: India West (Mumbai)**.
+   The home region can't be changed later, and Always Free servers only run there.
+4. Address and mobile number, then the card check. Oracle places a small temporary hold to
+   verify the card; Always Free resources don't charge. The terms and the card are yours to accept.
+
+## 2. Create the server (about 10 minutes, easiest on a computer)
+
+1. Oracle Console > menu (≡) > **Compute** > **Instances** > **Create instance**.
+2. **Name:** `lumidesk-server`.
+3. **Image and shape** > Edit:
+   * Image: **Canonical Ubuntu 24.04**.
+   * Shape: **Ampere > VM.Standard.A1.Flex**, 1 OCPU, 6 GB (says "Always Free-eligible").
+     If Mumbai says "Out of capacity", pick **Specialty and previous generation > VM.Standard.E2.1.Micro** instead.
+4. **Networking:** leave "Create new virtual cloud network" and "Create new public subnet",
+   and keep **Assign a public IPv4 address** on.
+5. **Add SSH keys:** "Generate a key pair for me" > **Save private key** (keep the file somewhere safe).
+6. **Show advanced options** > **Management** > **Paste cloud-init script**: paste the whole of
+   `server/install.sh` from this repository.
+7. **Create**. Wait until the instance shows **Running** and note its **Public IP address**.
+
+### Open the LumiDesk ports in Oracle's network firewall
+
+Instance page > **Primary VNIC** > the **subnet** link > **Security** (or Security Lists) >
+**Default Security List** > **Add Ingress Rules**, twice:
+
+| Source CIDR | IP protocol | Destination port range |
+|---|---|---|
+| `0.0.0.0/0` | TCP | `21115-21117` |
+| `0.0.0.0/0` | UDP | `21116` |
+
+Leave everything else as it is. Nothing else needs to be open (SSH 22 is already there).
+
+### Get the server key
+
+About 5 minutes after the server starts: instance page > **Console history** (under Resources,
+or More actions) > **Capture console history** > open it and find the line
+
+```
+===== LUMIDESK READY  server 140.x.x.x  key AbCd...= =====
+```
+
+Send the server address and the key to Claude. The key is a *public* key (every LumiDesk app
+carries it), so it's fine to share. Claude then sets them as the repository variables
+`LUMIDESK_HOST` and `LUMIDESK_KEY` and runs the Windows build.
+
+## 3. Windows PC
+
+1. GitHub > this repository > **Releases** > newest > download `LumiDesk-<version>-x64.msi`.
+2. Run it. It isn't code-signed yet, so Windows SmartScreen asks once: **More info > Run anyway**.
+3. In LumiDesk: **Settings > Security > Password > "Use permanent password"** and set a strong one
+   (this is what you type on the iPhone). Keep "Allow remote access" on.
+4. Windows power settings: **Sleep: Never** when plugged in, or the PC can't be reached.
+5. Note the **ID** on LumiDesk's home screen.
+
+The server address and key are built in, so nothing else to set. (If you use a build made before the
+server existed: **Settings > Network > ID/Relay server**, enter the address in ID server and Relay server,
+and the key in Key.)
+
+## 4. iPhone
+
+1. App Store (India): **RustDesk Remote Desktop** by Purslane Limited, free.
+2. **Settings** tab > **ID/Relay Server**: ID server = server address, Relay server = server address,
+   Key = the key. **OK**.
+3. Home tab: type the PC's LumiDesk ID > connect > enter the permanent password.
+
+A LumiDesk-branded iPhone app is possible later, but it needs its own App Store review and an
+AGPL-compatible way to publish; the free RustDesk app does the same job against our server today.
+
+## Notes
+
+* **Cost:** ₹0 on Always Free. Oracle can reclaim Always Free servers that sit nearly idle for 7 days;
+  if that ever happens, upgrading the account to Pay As You Go stops it and still costs ₹0 inside the free limits.
+* **If the server's public IP changes** (it only does if the VM is stopped and started), update
+  `LUMIDESK_HOST` and rebuild, or point a name like `desk.lumisha.in` at the server and use that instead.
+* **Updates:** to move to a newer RustDesk, change `RUSTDESK_TAG` in `.github/workflows/build-windows.yml`
+  and run the workflow. `scripts/brand.py` stops with a clear message if the source moved.
+* **License:** RustDesk is AGPL-3.0, and so is LumiDesk. Anyone we give the app to can get the
+  source: this repository plus the RustDesk tag it names.
