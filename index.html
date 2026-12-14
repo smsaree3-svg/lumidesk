@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LumiDesk | Remote control for Lumisha PCs</title>
+<meta name="description" content="LumiDesk is Lumisha's own remote-control app. Download the signed Windows app and set up an iPhone or Mac in a few minutes.">
+<meta name="theme-color" content="#1B2130">
+<meta property="og:title" content="LumiDesk by Lumisha">
+<meta property="og:description" content="Reach your office PC from your phone or laptop, on Lumisha's own private server.">
+<meta property="og:image" content="https://lumidesk.lumisha.in/icon-192.png">
+<link rel="canonical" href="https://lumidesk.lumisha.in/">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/unbounded-latin-700-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-sans-latin-400-normal.woff2" crossorigin>
+<script>try{var t=localStorage.getItem("lumisha-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<style>
+@font-face{font-family:"Unbounded";font-weight:700;font-display:swap;src:url(/fonts/unbounded-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400;font-display:swap;src:url(/fonts/instrument-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:600 700;font-display:swap;src:url(/fonts/instrument-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+:root{
+  --paper:#F4F5F7; --surface:#FFFFFF; --ink:#1B2130; --muted:#5A6275; --line:#DADDE4;
+  --sun:#D5382C; --sun-text:#B8302A; --sun-soft:#FBE7E3; --glow:#EFA13A; --night:#1B2130; --night-ink:#E9ECF2; --night-muted:#9AA3B6;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Instrument Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#12151D; --surface:#1A1F2B; --ink:#E9ECF2; --muted:#9AA3B6; --line:#2B3242;
+    --sun:#F0574A; --sun-text:#F0574A; --sun-soft:#3A1E1D; --glow:#F2B052; --night:#0C0F15; --night-ink:#E9ECF2; --night-muted:#8E97AA;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#12151D; --surface:#1A1F2B; --ink:#E9ECF2; --muted:#9AA3B6; --line:#2B3242;
+  --sun:#F0574A; --sun-text:#F0574A; --sun-soft:#3A1E1D; --glow:#F2B052; --night:#0C0F15; --night-ink:#E9ECF2; --night-muted:#8E97AA;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:24px}
+@media (max-width:600px){.wrap{padding-inline:18px}}
+h1,h2,h3{margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.15}
+h3{font-weight:600;font-size:1.08rem;line-height:1.3}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sun-text)}
+.lede{color:var(--muted);max-width:56ch;font-size:1.05rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:600;text-decoration:none;font-size:.97rem;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--sun);color:#fff}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
+.btn.wa{background:#15803D;color:#fff}
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.brand img{height:40px;width:auto}
+.top nav{display:flex;align-items:center;gap:10px}
+.back{text-decoration:none;font-weight:600;color:var(--muted);font-size:.95rem}
+.back:hover{color:var(--ink)}
+.theme{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.theme .moon{display:none}
+:root[data-theme="dark"] .theme .sun{display:none}:root[data-theme="dark"] .theme .moon{display:block}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .theme .sun{display:none}:root:not([data-theme="light"]) .theme .moon{display:block}}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.brand img{height:40px;width:auto}
+.top nav{display:flex;align-items:center;gap:10px}
+.back{text-decoration:none;font-weight:600;color:var(--muted);font-size:.95rem}
+.back:hover{color:var(--ink)}
+.theme{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.theme .moon{display:none}
+:root[data-theme="dark"] .theme .sun{display:none}:root[data-theme="dark"] .theme .moon{display:block}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .theme .sun{display:none}:root:not([data-theme="light"]) .theme .moon{display:block}}
+/* hero */
+.hero{margin-top:28px;border-radius:26px;background:var(--night);color:var(--night-ink);padding:48px 44px;display:grid;grid-template-columns:1.3fr .7fr;gap:36px;align-items:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(240,87,74,.35),transparent 65%)}
+.hero > *{position:relative}
+.hero .eyebrow{color:var(--glow)}
+.hero h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,4.6vw,3.1rem);line-height:1.06;letter-spacing:-.02em;margin:12px 0 14px}
+.hero h1 em{font-style:normal;color:#F0574A}
+.hero .lede{color:#C9CFDB}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.meta span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:600;color:#DDE2EC}
+.meta .ok::before{content:"\2713  ";color:#5FD39A}
+.appicon{justify-self:center;width:min(220px,60vw);aspect-ratio:1;border-radius:48px;background:#fff;display:grid;place-items:center;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.appicon img{width:70%}
+@media (max-width:820px){.hero{grid-template-columns:1fr;padding:30px 24px}.appicon{grid-row:1;width:110px;border-radius:26px;justify-self:start}}
+/* sections */
+section{padding-block:56px 8px}
+.head{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:900px){.cards{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card .t{display:flex;align-items:center;gap:12px}
+.card .i{width:44px;height:44px;border-radius:12px;background:var(--sun-soft);color:var(--sun);display:grid;place-items:center;flex:none}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;font-size:.95rem;color:var(--muted)}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--mono);font-size:.78rem;margin-top:1px}
+.steps b{color:var(--ink);font-weight:600}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:900px){.feat{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.feat{grid-template-columns:1fr}}
+.feat div{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--surface)}
+.feat p{color:var(--muted);font-size:.9rem;margin-top:6px}
+.note{margin-top:22px;background:var(--sun-soft);border-radius:18px;padding:18px 20px;font-size:.95rem}
+.note a{color:var(--sun-text)}
+footer{border-top:1px solid var(--line);padding-block:26px;margin-top:64px;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{text-decoration:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="https://lumisha.in/" aria-label="Lumisha home"><img src="/logo.webp" alt="Lumisha" width="157" height="40"></a>
+    <nav aria-label="Main">
+      <a class="back" href="https://lumisha.in/#software">lumisha.in</a>
+      <button class="theme" id="themeBtn" type="button" aria-label="Switch between light and dark theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Software by Lumisha LLC</p>
+      <h1>Your office PC, <em>from anywhere.</em></h1>
+      <p class="lede">LumiDesk is Lumisha's own remote-control app. Connections run through our private server and network, never a public relay.</p>
+      <div class="dl">
+        <a class="btn primary" href="https://github.com/smsaree3-svg/lumidesk/releases/latest/download/LumiDesk-1.5.5-x64.exe">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Download for Windows</a>
+        <a class="btn ghost" href="https://github.com/smsaree3-svg/lumidesk/releases/latest/download/LumiDesk-1.5.5-x64.msi">MSI installer</a>
+      </div>
+      <div class="meta"><span>Version 1.5.5, build 10</span><span class="ok">Signed by Lumisha LLC</span><span>Windows 10 and 11, 64-bit</span></div>
+    </div>
+    <div class="appicon"><img src="/icon.webp" alt="LumiDesk" width="96" height="96"></div>
+  </div>
+
+  <section id="setup">
+    <div class="head">
+      <p class="eyebrow">Set up</p>
+      <h2>Three devices, a few minutes each</h2>
+      <p class="lede">Every device joins Lumisha's private network first with Tailscale, using the Lumisha account your admin invites you to.</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="t"><span class="i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><h3>Windows PC</h3></div>
+        <ol class="steps">
+          <li><span>Install <b>Tailscale</b> and sign in with your Lumisha account.</span></li>
+          <li><span>Download and run <b>LumiDesk</b> from this page. The server is built in.</span></li>
+          <li><span>In <b>Settings, Security</b>, set a permanent password for unattended access, and set Sleep to Never.</span></li>
+          <li><span>Note the <b>ID</b> on the home screen. That's what you connect to.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="t"><span class="i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><h3>iPhone or iPad</h3></div>
+        <ol class="steps">
+          <li><span>Install <b>Tailscale</b> from the App Store, sign in with your Lumisha account and switch it on.</span></li>
+          <li><span>Install <b>RustDesk Remote Desktop</b> from the App Store (free).</span></li>
+          <li><span>On a PC with LumiDesk, click <b>Set up a phone</b>. In RustDesk's Settings, tap the scan icon and scan the code.</span></li>
+          <li><span>Type the PC's <b>ID</b> and its password to connect.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="t"><span class="i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M1 20h22"/></svg></span><h3>Mac</h3></div>
+        <ol class="steps">
+          <li><span>Install <b>Tailscale</b> and sign in with your Lumisha account.</span></li>
+          <li><span>Install <b>RustDesk</b> for Mac from rustdesk.com.</span></li>
+          <li><span>On a PC with LumiDesk, open <b>Set up a phone</b> and click <b>Copy code for a Mac or PC</b>.</span></li>
+          <li><span>On the Mac: RustDesk <b>Settings, Network, ID/Relay server</b>, click the paste icon, then OK.</span></li>
+        </ol>
+      </div>
+    </div>
+    <p class="note">Need a Tailscale invite or a PC's password? Ask your Lumisha admin, or write to <a href="mailto:info@lumisha.in">info@lumisha.in</a>.</p>
+  </section>
+
+  <section id="features">
+    <div class="head">
+      <p class="eyebrow">What you get</p>
+      <h2>Everything a support desk needs</h2>
+    </div>
+    <div class="feat">
+      <div><h3>Private by design</h3><p>Our own server and network. No third-party relay sees your screen.</p></div>
+      <div><h3>Unattended access</h3><p>Reach a PC with a permanent password, even when no one is at it.</p></div>
+      <div><h3>Files and clipboard</h3><p>Copy, paste and move files both ways during a session.</p></div>
+      <div><h3>Safer passwords</h3><p>8-character one-time passwords and optional two-step sign-in.</p></div>
+    </div>
+    <p class="note">Older builds and checksums are on the <a href="https://github.com/smsaree3-svg/lumidesk/releases/latest">releases page</a>. LumiDesk is built from the open-source RustDesk project (AGPL-3.0); source is on <a href="https://github.com/smsaree3-svg/lumidesk">GitHub</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> Lumisha LLC and Lumisha India Private Limited.</span>
+    <span><a href="https://lumisha.in/">lumisha.in</a> · <a href="https://lumisha.in/privacy.html">Privacy</a> · <a href="https://lumisha.in/#contact">Contact</a></span>
+  </div>
+</footer>
+<script>
+(function(){
+  var tb=document.getElementById("themeBtn");
+  if(tb) tb.addEventListener("click",function(){ var r=document.documentElement,c=r.getAttribute("data-theme"); if(!c){ c=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"; } var n=c==="dark"?"light":"dark"; r.setAttribute("data-theme",n); try{localStorage.setItem("lumisha-theme",n);}catch(e){} });
+  var y=document.getElementById("yr"); if(y) y.textContent=new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
