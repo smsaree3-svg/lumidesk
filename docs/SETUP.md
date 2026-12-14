@@ -131,3 +131,9 @@ only need the PIN.
 2. Set a long permanent password, or use "Use one-time password" only.
 3. Turn on "Enable 2FA" and scan the code with an authenticator app.
 4. Set an unlock PIN so nobody can change these settings without it.
+
+## Code signing (removes the Windows install warning)
+The build signs LumiDesk with Lumisha LLC's Microsoft Artifact Signing account (the
+same account, certificate profile and Azure app registration Trexpanda uses). It
+needs one repository secret, `AZURE_CLIENT_SECRET`: a client secret of the Azure app
+registration "trexpanda-github-signing". Without it the build is unsigned.

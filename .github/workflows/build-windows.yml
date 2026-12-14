@@ -254,10 +254,63 @@ jobs:
           name: topmostwindow-artifacts-x64
           path: ./rustdesk
 
+      - name: Rename the app
+        shell: bash
+        run: mv ./rustdesk/rustdesk.exe "./rustdesk/${APP_NAME}.exe"
+
+      # Windows code signing with Lumisha LLC's Microsoft Artifact Signing account
+      # (the same account and app registration the Trexpanda build uses). Needs the
+      # repository secret AZURE_CLIENT_SECRET. Without it, or if the signing probe
+      # fails, the build carries on unsigned instead of breaking.
+      - name: Configure Windows signing
+        shell: pwsh
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || '9d97c606-a8bc-4973-8c89-b189f96d2dfb' }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID || 'f0697260-6a92-4e42-b280-78448cd1e5f2' }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SIGN_ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT || 'https://eus.codesigning.azure.net/' }}
+          SIGN_ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT || 'trexpanda-signing' }}
+          SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE || 'trexpanda-public' }}
+        run: |
+          if (-not $env:AZURE_CLIENT_SECRET) { Write-Host "::warning title=Unsigned build::AZURE_CLIENT_SECRET is not set; building unsigned."; exit 0 }
+          $dir = Join-Path $env:RUNNER_TEMP 'azsign'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Trusted.Signing.Client' -OutFile "$dir\client.zip"
+          Expand-Archive "$dir\client.zip" -DestinationPath "$dir\client" -Force
+          $dlib = Get-ChildItem "$dir\client" -Recurse -Filter 'Azure.CodeSigning.Dlib.dll' | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if (-not $dlib) { throw "Azure.CodeSigning.Dlib.dll not found in the NuGet package" }
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe not found" }
+          $meta = Join-Path $dir 'metadata.json'
+          @{ Endpoint = $env:SIGN_ENDPOINT; CodeSigningAccountName = $env:SIGN_ACCOUNT; CertificateProfileName = $env:SIGN_PROFILE; ExcludeCredentials = @('ManagedIdentityCredential','WorkloadIdentityCredential','SharedTokenCacheCredential','VisualStudioCredential','VisualStudioCodeCredential','AzureCliCredential','AzurePowerShellCredential','AzureDeveloperCliCredential','InteractiveBrowserCredential') } | ConvertTo-Json | Set-Content -Path $meta -Encoding utf8
+          $probe = Join-Path $dir 'probe.exe'
+          Copy-Item "$env:WINDIR\System32\whoami.exe" $probe
+          & $signtool.FullName sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib $dlib.FullName /dmdf $meta $probe 2>&1 | Out-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning title=Unsigned build::Artifact Signing probe failed; building unsigned."; exit 0 }
+          @(
+            "LUMI_SIGN=1",
+            "LUMI_SIGN_DLIB=$($dlib.FullName)",
+            "LUMI_SIGN_METADATA=$meta",
+            "LUMI_SIGNTOOL=$($signtool.FullName)",
+            "AZURE_TENANT_ID=$env:AZURE_TENANT_ID",
+            "AZURE_CLIENT_ID=$env:AZURE_CLIENT_ID",
+            "AZURE_CLIENT_SECRET=$env:AZURE_CLIENT_SECRET"
+          ) | Add-Content -Path $env:GITHUB_ENV
+          Write-Host "Artifact Signing enabled: $env:SIGN_ACCOUNT / $env:SIGN_PROFILE"
+
+      - name: Sign the app files
+        if: env.LUMI_SIGN == '1'
+        shell: pwsh
+        run: |
+          # Sign every exe and dll that doesn't already carry a valid signature.
+          $files = Get-ChildItem ./rustdesk -Recurse -Include *.exe,*.dll | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' } | ForEach-Object { $_.FullName }
+          Write-Host "Signing $($files.Count) files"
+          & $env:LUMI_SIGNTOOL sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib $env:LUMI_SIGN_DLIB /dmdf $env:LUMI_SIGN_METADATA $files
+          if ($LASTEXITCODE -ne 0) { throw "Signing the app files failed" }
+
       - name: Build single-file LumiDesk.exe
         shell: bash
         run: |
-          mv ./rustdesk/rustdesk.exe "./rustdesk/${APP_NAME}.exe"
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
@@ -279,6 +332,16 @@ jobs:
           mv $msi.FullName "../../out/${{ env.APP_NAME }}-${{ env.RUSTDESK_TAG }}-x64.msi"
           popd
 
+      - name: Sign the installers
+        if: env.LUMI_SIGN == '1'
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem ./out -Include *.exe,*.msi -Recurse | ForEach-Object { $_.FullName }
+          & $env:LUMI_SIGNTOOL sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib $env:LUMI_SIGN_DLIB /dmdf $env:LUMI_SIGN_METADATA $files
+          if ($LASTEXITCODE -ne 0) { throw "Signing the installers failed" }
+          foreach ($f in $files) { $sig = Get-AuthenticodeSignature $f; Write-Host "$f : $($sig.Status) $($sig.SignerCertificate.Subject)" }
+          "LUMI_SIGNED=1" | Add-Content -Path $env:GITHUB_ENV
+
       - name: Checksums
         shell: bash
         run: cd out && sha256sum * | tee SHA256SUMS.txt
@@ -296,5 +359,5 @@ jobs:
           body: |
             LumiDesk for Windows, built from RustDesk ${{ env.RUSTDESK_TAG }} with scripts/brand.py.
             Server: ${{ env.LUMIDESK_SERVER || 'not set (enter it under Settings > Network)' }}
-            Not code-signed, so Windows SmartScreen asks once: More info > Run anyway.
+            ${{ env.LUMI_SIGNED == '1' && 'Signed by Lumisha LLC (Microsoft Artifact Signing).' || 'Not code-signed, so Windows SmartScreen asks once: More info > Run anyway.' }}
           files: ./out/*
