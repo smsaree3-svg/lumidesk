@@ -121,3 +121,13 @@ On an installed LumiDesk, the Security settings stay locked until you click
 behind the LumiDesk window; look for it flashing on the taskbar). Once unlocked,
 you can set a permanent password, and an **Unlock with PIN** so later unlocks
 only need the PIN.
+
+## Build 7 changes
+- The one-time password is now 8 characters by default (was 6). You can still pick 6, 8 or 10 in Settings > Security.
+- The "Set up a phone" window has a "Copy code for a Mac or PC" button. On a Mac or another PC, paste the copied code in RustDesk (Settings > Network > ID/Relay server > paste icon) and click OK.
+
+## Recommended security settings (on the office PC)
+1. Settings > Security > Unlock security settings (Windows admin prompt).
+2. Set a long permanent password, or use "Use one-time password" only.
+3. Turn on "Enable 2FA" and scan the code with an authenticator app.
+4. Set an unlock PIN so nobody can change these settings without it.

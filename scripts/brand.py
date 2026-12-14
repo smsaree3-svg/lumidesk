@@ -171,7 +171,8 @@ void showLumiPhoneSetup() {
           const Text(
               '1. On the phone, install Tailscale and sign in with the Lumisha account, then switch it on.\\n'
               '2. Install the RustDesk app, open its Settings and tap the scan icon at the top.\\n'
-              '3. Scan this code and tap OK. Then type this PC\\'s ID to connect.',
+              '3. Scan this code and tap OK. Then type this PC\\'s ID to connect.\\n'
+              'For a Mac or another PC: install Tailscale and RustDesk there, tap "Copy code for a Mac or PC" and paste it in RustDesk\\'s ID/Relay server box.',
               style: TextStyle(fontSize: 13)),
           const SizedBox(height: 12),
           Center(
@@ -188,12 +189,25 @@ void showLumiPhoneSetup() {
           ),
         ],
       ),
-      actions: [dialogButton('Close', onPressed: close)],
+      actions: [
+        dialogButton('Copy code for a Mac or PC', isOutline: true, onPressed: () {
+          Clipboard.setData(ClipboardData(text: kLumiPhoneConfig.substring(7)));
+          showToast('Copied. On the Mac, paste it in RustDesk: Settings, Network, ID/Relay server, paste icon.');
+        }),
+        dialogButton('Close', onPressed: close),
+      ],
       onCancel: close,
     );
   });
 }
 """ % phone_cfg)
+
+# 3c. safer default: 8-character one-time password instead of 6 (still changeable
+# in Settings > Security). Set through DEFAULT_SETTINGS so the settings page shows 8.
+edit(cfg, [(
+    "pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = Default::default();",
+    'pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("temporary-password-length".to_owned(), "8".to_owned())]));',
+)])
 
 # 4. icons and logo
 for name, rel in [
