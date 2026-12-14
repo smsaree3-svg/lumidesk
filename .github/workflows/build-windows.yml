@@ -273,6 +273,7 @@ jobs:
           SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE || 'trexpanda-public' }}
         run: |
           if (-not $env:AZURE_CLIENT_SECRET) { Write-Host "::warning title=Unsigned build::AZURE_CLIENT_SECRET is not set; building unsigned."; exit 0 }
+          $env:AZURE_CLIENT_SECRET = $env:AZURE_CLIENT_SECRET.Trim()
           $dir = Join-Path $env:RUNNER_TEMP 'azsign'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           Invoke-WebRequest -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Trusted.Signing.Client' -OutFile "$dir\client.zip"

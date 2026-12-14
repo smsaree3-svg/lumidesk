@@ -15,6 +15,9 @@ jobs:
           SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE || 'trexpanda-public' }}
         run: |
           if (-not $env:AZURE_CLIENT_SECRET) { throw "AZURE_CLIENT_SECRET is not set" }
+          $env:AZURE_CLIENT_SECRET = $env:AZURE_CLIENT_SECRET.Trim()
+          $isGuid = $env:AZURE_CLIENT_SECRET -match '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
+          Write-Host "Secret length: $($env:AZURE_CLIENT_SECRET.Length); looks like a Secret ID (GUID): $isGuid"
           $dir = Join-Path $env:RUNNER_TEMP 'azsign'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           Invoke-WebRequest -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Trusted.Signing.Client' -OutFile "$dir\client.zip"
