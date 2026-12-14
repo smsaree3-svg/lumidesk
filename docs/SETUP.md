@@ -93,3 +93,15 @@ AGPL-compatible way to publish; the free RustDesk app does the same job against 
   and run the workflow. `scripts/brand.py` stops with a clear message if the source moved.
 * **License:** RustDesk is AGPL-3.0, and so is LumiDesk. Anyone we give the app to can get the
   source: this repository plus the RustDesk tag it names.
+
+## Option B: run the server on an office Windows PC (no Oracle)
+
+1. Pick a PC that stays on. Open **PowerShell as administrator** and run:
+   ```
+   Set-ExecutionPolicy -Scope Process Bypass -Force
+   irm https://raw.githubusercontent.com/smsaree3-svg/lumidesk/main/server/install-windows.ps1 | iex
+   ```
+2. The window ends with the **public IP**, the **key**, this PC's **local IP** and the router page. Send the public IP and key to Claude.
+3. On the office router, forward **TCP 21115, 21116, 21117** and **UDP 21116** to that local IP. Give the PC a fixed (reserved) local IP in the router's DHCP settings so the forward keeps working.
+4. If the router's WAN IP differs from the public IP the script printed, the line is behind the ISP's carrier NAT and port forwarding cannot work; ask the ISP for a public (static) IP.
+5. If the office public IP changes, LumiDesk needs a rebuild with the new address (or a DNS name such as desk.lumisha.in pointing to it).
