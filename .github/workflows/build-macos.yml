@@ -167,9 +167,15 @@ jobs:
           rm -rf lumidesk-branding
 
       - name: Install build runtime
+        timeout-minutes: 30
         run: |
-          brew install llvm create-dmg
-          command -v pkg-config >/dev/null || brew install pkg-config
+          # Homebrew no longer ships ready-made packages for Intel Macs, so brew would compile llvm
+          # for hours there. Intel uses Xcode's own clang; create-dmg is a shell script from its repo.
+          if [ "${{ matrix.job.arch }}" = "aarch64" ]; then brew install llvm; fi
+          git clone -q --depth 1 --branch v1.2.3 https://github.com/create-dmg/create-dmg "$RUNNER_TEMP/create-dmg"
+          sudo make -C "$RUNNER_TEMP/create-dmg" install >/dev/null
+          command -v create-dmg
+          command -v pkg-config >/dev/null || echo "::warning::pkg-config not found"
 
       - name: Install NASM 2.16
         run: |
@@ -252,6 +258,7 @@ jobs:
           name: ${{ matrix.job.target }}
 
       - name: Build LumiDesk
+        timeout-minutes: 120
         run: |
           if [ "${{ matrix.job.target }}" = "aarch64-apple-darwin" ]; then
             MIN_MACOS_VERSION="12.3"
@@ -357,6 +364,7 @@ jobs:
 
   publish:
     needs: [macos]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
