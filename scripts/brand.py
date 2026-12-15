@@ -172,7 +172,8 @@ void showLumiPhoneSetup() {
               '1. On the phone, install Tailscale and sign in with the Lumisha account, then switch it on.\\n'
               '2. Install the RustDesk app, open its Settings and tap the scan icon at the top.\\n'
               '3. Scan this code and tap OK. Then type this PC\\'s ID to connect.\\n'
-              'For a Mac or another PC: install Tailscale and RustDesk there, tap "Copy code for a Mac or PC" and paste it in RustDesk\\'s ID/Relay server box.',
+              'For a Mac: install Tailscale and LumiDesk for Mac from lumidesk.lumisha.in, nothing else to set.\\n'
+              'For a PC or Mac with plain RustDesk: tap "Copy code for a Mac or PC" and paste it in RustDesk\\'s ID/Relay server box.',
               style: TextStyle(fontSize: 13)),
           const SizedBox(height: 12),
           Center(
@@ -225,6 +226,19 @@ for name, rel in [
     ("logo.png", "flutter/assets/logo.png"),
 ]:
     copy(name, rel)
+
+# 5. macOS app: LumiDesk.app with its own bundle id, so it sits beside RustDesk
+# and macOS keeps its own screen-recording and accessibility permissions.
+# The service plists and install scripts already take the app name and bundle id
+# at runtime (correct_app_name in src/platform/macos.rs).
+edit("flutter/macos/Runner/Configs/AppInfo.xcconfig", [
+    ("PRODUCT_NAME = RustDesk", f"PRODUCT_NAME = {NAME}"),
+    ("PRODUCT_BUNDLE_IDENTIFIER = com.carriez.flutterHbb", f"PRODUCT_BUNDLE_IDENTIFIER = in.lumisha.{LOWER}"),
+])
+edit("flutter/macos/Runner/Configs/AppInfo.xcconfig",
+     [(r"PRODUCT_COPYRIGHT = .*", f"PRODUCT_COPYRIGHT = {copyright_line}")], regex=True)
+edit("flutter/macos/Runner.xcodeproj/project.pbxproj", [("RustDesk.app", f"{NAME}.app")])
+edit("build.py", [("/Release/RustDesk.app/Contents/MacOS/", f"/Release/{NAME}.app/Contents/MacOS/")])
 
 if problems:
     print("Branding stopped, the RustDesk source changed in these places:")
