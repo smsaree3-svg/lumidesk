@@ -164,3 +164,61 @@ rebuild.
 
 For the 3 work-from-home PCs, install Tailscale and sign in with the Lumisha account
 first (same as a home phone), then run the script.
+
+## Activity logging (ActivityWatch, self-hosted)
+
+This is separate from LumiDesk. It records, per PC, which apps and websites the PC
+is used for and the active vs. idle hours, and shows it all on one dashboard. It is
+free and self-hosted (ActivityWatch), and the data stays on your own server, reachable
+only over Tailscale, the same as LumiDesk. Scripts are in `activitywatch/`.
+
+Set this up openly: tell the team the office PCs log app and website use, the way
+most workplaces do.
+
+```
+ Each PC: aw-watcher-window + aw-watcher-afk ──> central aw-server (office server PC, Tailscale) ──> dashboard
+          + browser add-on (websites)                 http://<server-tailscale-ip>:5600
+```
+
+### 1. The central server (once, on the LumiDesk server PC)
+
+On the PC that runs the LumiDesk server, open **PowerShell as administrator** and run:
+
+```
+Set-ExecutionPolicy -Scope Process Bypass -Force
+irm https://raw.githubusercontent.com/smsaree3-svg/lumidesk/main/activitywatch/setup-server-windows.ps1 | iex
+```
+
+It installs ActivityWatch, runs its server at startup bound to the Tailscale network,
+opens the firewall, and prints the **Central host** (a `100.x.x.x` Tailscale address)
+and the **dashboard URL** (`http://<that address>:5600`). Note the Central host.
+
+### 2. Each office / home PC (once each, no admin needed)
+
+Signed in as the person who uses that PC, open **PowerShell** and run, with the
+Central host from step 1 (falls back to `100.86.144.104` if left off):
+
+```
+Set-ExecutionPolicy -Scope Process Bypass -Force
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/smsaree3-svg/lumidesk/main/activitywatch/install-activitywatch-windows.ps1))) -CentralHost 100.86.144.104
+```
+
+It installs ActivityWatch, points this PC at the central server, and starts logging
+at login. Apps and active/idle time show on the dashboard under this PC's name.
+
+### 3. Websites (one add-on per PC)
+
+App and active/idle logging work with step 2 alone. To also log websites, install the
+**ActivityWatch Web** add-on in each PC's browser (Chrome/Edge/Brave Web Store, or
+Firefox Add-ons), open its options, and set the server to `http://<Central host>:5600`.
+This is the one manual step; it's the only way ActivityWatch reads the browser.
+
+### Seeing the data
+
+Open `http://<server-tailscale-ip>:5600` from any PC on the Tailscale network (or reach
+the server PC over LumiDesk and open it there). The **Timeline** and **Activity** views
+let you pick each PC and see its apps, websites and active/idle hours.
+
+Notes: the dashboard has no login, so it's kept private by living only on Tailscale, the
+same as LumiDesk. Website tracking is the rough part of ActivityWatch (manual add-on, no
+central install). Try one PC end to end before rolling out to all 27.
