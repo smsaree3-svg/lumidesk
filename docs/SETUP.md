@@ -137,3 +137,30 @@ The build signs LumiDesk with Lumisha LLC's Microsoft Artifact Signing account (
 same account, certificate profile and Azure app registration Trexpanda uses). It
 needs one repository secret, `AZURE_CLIENT_SECRET`: a client secret of the Azure app
 registration "trexpanda-github-signing". Without it the build is unsigned.
+
+## Deploy to many office PCs (unattended access)
+
+For a fleet of PCs that an admin reaches without anyone clicking **Accept**, use the
+client deploy script instead of the manual Settings steps. On each PC, open
+**PowerShell as administrator** and run (use the **same** password on every PC):
+
+```
+Set-ExecutionPolicy -Scope Process Bypass -Force
+$pw = Read-Host 'Set the LumiDesk access password'
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/smsaree3-svg/lumidesk/main/server/install-client-windows.ps1))) -Password $pw
+```
+
+It installs LumiDesk and its service, sets that permanent password, keeps the PC
+awake on AC, and prints the PC's **LumiDesk ID**. Keep a list of each PC's name and
+ID. Connect from the phone or a Mac with the ID and the shared password.
+
+Builds from build 8 on set these defaults, so there is nothing to click on the PC:
+`access-mode=full` (full control), `approve-mode=password` (accepts on the password,
+no prompt), `verification-method=use-permanent-password`, and `hide-tray=Y` (no tray
+icon). All stay changeable in **Settings > Security**. The on-screen connection
+window that RustDesk shows while a session is live is not hidden by these settings
+(hiding it is a RustDesk Pro-only option); removing it needs a source change and a
+rebuild.
+
+For the 3 work-from-home PCs, install Tailscale and sign in with the Lumisha account
+first (same as a home phone), then run the script.

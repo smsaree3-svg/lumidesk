@@ -205,9 +205,23 @@ void showLumiPhoneSetup() {
 
 # 3c. safer default: 8-character one-time password instead of 6 (still changeable
 # in Settings > Security). Set through DEFAULT_SETTINGS so the settings page shows 8.
+#
+# Unattended defaults for Lumisha's office fleet (still changeable in Settings):
+#   access-mode=full              remote side gets full control (not view-only)
+#   approve-mode=password         accept on the permanent password alone, no click
+#   verification-method=use-permanent-password   use the permanent password we set
+#   hide-tray=Y                   no tray icon on the controlled PC
+# These let an admin reach a PC that has a permanent password set, with no prompt
+# on screen. The permanent password itself is NOT baked in: it is set per PC by
+# server/install-client-windows.ps1 (or Settings > Security).
 edit(cfg, [(
     "pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = Default::default();",
-    'pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("temporary-password-length".to_owned(), "8".to_owned())]));',
+    'pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from(['
+    '("temporary-password-length".to_owned(), "8".to_owned()), '
+    '("access-mode".to_owned(), "full".to_owned()), '
+    '("approve-mode".to_owned(), "password".to_owned()), '
+    '("verification-method".to_owned(), "use-permanent-password".to_owned()), '
+    '("hide-tray".to_owned(), "Y".to_owned())]));',
 )])
 
 # 4. icons and logo
